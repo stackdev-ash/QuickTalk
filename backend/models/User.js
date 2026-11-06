@@ -60,5 +60,15 @@ const userschema = new Schema(
   { timestamps: true }
 );
 
+// Create compound index for phone number uniqueness
+userschema.index(
+  { PhoneNumber: 1, PhoneSuffix: 1 }, 
+  { 
+    unique: true, 
+    sparse: true,
+    name: 'phone_unique_sparse'
+  }
+);
+
 const USER = model("User", userschema); // Fixed: capitalized model name for consistency
 module.exports = USER;
