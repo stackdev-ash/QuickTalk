@@ -39,5 +39,9 @@ const messageschema = new Schema(
   { timestamps: true }
 );
 
+// Add indexes for better query performance
+messageschema.index({ conversation: 1, createdAt: -1 });
+messageschema.index({ receiver: 1, messagestatus: 1 });
+
 const Message = model("Message", messageschema);
 module.exports = Message;
