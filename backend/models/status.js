@@ -31,5 +31,9 @@ const statusschema = new Schema({
   timestamps: true
 });
 
+// Add index for efficient querying of non-expired status
+statusschema.index({ expiry: 1 });
+statusschema.index({ user: 1, createdAt: -1 });
+
 const Status = model("Status", statusschema);
 module.exports = Status;
