@@ -20,5 +20,8 @@ const conversationschema = new Schema(
   { timestamps: true }
 );
 
+// Add index for better query performance
+conversationschema.index({ participants: 1 });
+
 const Conversation = model("Conversation", conversationschema);
 module.exports = Conversation;
