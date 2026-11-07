@@ -1,0 +1,104 @@
+const USER = require("../models/User");
+const sendEmailOTP = require("../services/emailservice");
+const { createtokenforuser } = require("../utils/generatetoken");
+const generateOTP = require("../utils/otpgenerater");
+const response = require("../utils/responsehandler");
+
+const {
+  sendVerificationCode,
+  verifyotp: verifyPhoneOTP
+} = require("../services/twilloservice");
+
+async function sendotp(req, res) {
+  const { PhoneNumber, PhoneSuffix, email } = req.body;
+  const otp = generateOTP();
+  const expiry = new Date(Date.now() + 5 * 60 * 1000);
+  let user;
+  try {
+    if (email) {
+      user = await USER.findOne({ email });
+      if (!user) {
+        user = new USER({ email });
+      }
+      user.emailOTP = otp;
+      user.emailOtpexpire = expiry;
+      await user.save();
+      await sendEmailOTP(email, otp);
+      return response(res, 200, "Otp Send To Your Email", { email });
+    }
+    if (!PhoneNumber || !PhoneSuffix) {
+      return response(res, 400, "Phone Number And Phone Suffix Are Requried");
+    }
+    const fullphonenumber = `${PhoneSuffix}${PhoneNumber}`;
+    const verification = await sendVerificationCode(fullphonenumber);
+    user = await USER.findOne({ PhoneSuffix, PhoneNumber });
+    if (!user) {
+      user = new USER({ PhoneNumber, PhoneSuffix });
+    }
+    await user.save();
+    return response(res, 200, "Otp Send Successfully", {
+      fullphonenumber,
+      status: verification.status,
+    });
+  } catch (error) {
+    console.error(error);
+    return response(res, 500, "Internal Server Error");
+  }
+}
+
+async function verifyotp(req, res) {
+  const { PhoneNumber, PhoneSuffix, email, otp } = req.body;
+  try {
+    let user;
+    if (email) {
+      user = await USER.findOne({ email });
+      if (!user) {
+        return response(res, 404, "User Not Found");
+      }
+      const now = new Date();
+      if (
+        !user.emailOTP ||
+        String(user.emailOTP) !== String(otp) ||
+        now > new Date(user.emailOtpexpire)
+      ) {
+        return response(res, 400, "Invalid or Expired Otp");
+      }
+      user.isverified = true;
+      user.emailOTP = null;
+      user.emailOtpexpire = null;
+      await user.save();
+    } else {
+      if (!PhoneNumber || !PhoneSuffix) {
+        return response(res, 400, "Phone Number And Phone Suffix Are Requried");
+      }
+      const fullphonenumber = `${PhoneSuffix}${PhoneNumber}`;
+      const verification = await verifyPhoneOTP(
+        fullphonenumber,
+        otp
+      );
+
+      if (verification.status !== "approved") {
+        return response(res, 400, "Invalid or Expired Otp");
+      }
+      user = await USER.findOne({
+        PhoneSuffix,
+        PhoneNumber
+      });
+      if (!user) {
+        user = new USER({
+          PhoneNumber,
+          PhoneSuffix
+        });
+      }
+      user.isverified = true;
+
+      await user.save();
+    }
+    const token = createtokenforuser(user);
+    res.cookie("auth_token", token, { httpOnly: true, maxAge: 1000 * 60 * 60 * 24 * 2 });
+    return response(res, 200, "OTP Verified Successfully", { user });
+  } catch (error) {
+    console.error(error);
+    return response(res, 500, "Internal Server Error");
+  }
+}
