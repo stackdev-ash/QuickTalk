@@ -102,3 +102,39 @@ async function verifyotp(req, res) {
     return response(res, 500, "Internal Server Error");
   }
 }
+
+// async function updateprofile
+
+async function checkauthenticate(req, res) {
+  try {
+    const userId = req.user.userId;
+    if (!userId) {
+      return response(res, 404, "Unauthorised");
+    }
+    const user = await USER.findById(userId);
+    if (!user) {
+      return response(res, 404, "User not found");
+    }
+    return response(res, 200, "user retrived and allowed to use Quick Talk", user)
+  } catch (error) {
+    console.error(error);
+    return response(res, 500, "Internal Server Error");
+  }
+}
+
+async function logout(req, res) {
+  try {
+    res.cookie("auth_token", "", { expires: new Date(0) });
+    return response(res, 200, "logout successfully");
+  } catch (error) {
+    console.error(error);
+    return response(res, 500, "Internal Server Error");
+  }
+}
+
+module.exports = {
+  sendotp,
+  verifyotp,
+  logout,
+  checkauthenticate,
+}
