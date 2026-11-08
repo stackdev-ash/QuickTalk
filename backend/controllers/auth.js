@@ -1,3 +1,4 @@
+const { uploadFileToCloudinary } = require("../config/cloudinaryconfig");
 const USER = require("../models/User");
 const sendEmailOTP = require("../services/emailservice");
 const { createtokenforuser } = require("../utils/generatetoken");
@@ -103,7 +104,38 @@ async function verifyotp(req, res) {
   }
 }
 
-// async function updateprofile
+async function updateprofile(req, res) {
+  const { username, agreed, about } = req.body;
+  const userId = req.user?.userId;  // safe check
+  try {
+    if (!userId) {
+      return response(res, 401, "Unauthorized - No user ID found");
+    }
+
+    const user = await USER.findById(userId);
+    if (!user) {
+      return response(res, 404, "User not found");
+    }
+
+    const file = req.file;
+    if (file) {
+      const uploadresult = await uploadFileToCloudinary(file);
+      user.profileimage = uploadresult?.secure_url;
+    } else if (req.body.profileimage) {
+      user.profileimage = req.body.profileimage;
+    }
+
+    if (username) user.username = username;
+    if (agreed) user.agreed = agreed;
+    if (about) user.about = about;
+
+    await user.save();
+    return response(res, 200, "User Profile Updated Successfully", user);
+  } catch (error) {
+    console.error(error);
+    return response(res, 500, "Internal Server Error");
+  }
+}
 
 async function checkauthenticate(req, res) {
   try {
@@ -135,6 +167,7 @@ async function logout(req, res) {
 module.exports = {
   sendotp,
   verifyotp,
+  updateprofile,
   logout,
   checkauthenticate,
 }
