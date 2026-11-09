@@ -93,3 +93,29 @@ exports.sendmessage = async (req, res) => {
         return response(res, 500, "Internal Server Error");
     }
 }
+
+exports.getmessage = async (req, res) => {
+    const { conversationId} = req.params;
+    const userId = req.user.userId;
+    try {
+        const conversation = await conversationtable.findById(conversationId);
+        if (!conversation) {
+            return response(res, 404, "conversation not found");
+        }
+        if (!conversation.participants.includes(userId)) {
+            return response(res, 403, "not authorised to view this conversation");
+        }
+        const messages = await Message.find({ conversation: conversationId}).populate("sender", "username profileimage").populate("receiver", "username profileimage").sort({ createdAt: 1 });
+        await Message.updateMany({
+            conversation: conversationId,
+            receiver: userId,
+            messagestatus: { $in: ["sent", "delivered"] },
+        }, { $set: { messagestatus: "read" } },);
+        conversation.unreadcount = 0;
+        await conversation.save();
+        return response(res, 200, "message retrived", messages)
+    } catch (error) {
+        console.error(error);
+        return response(res, 500, "Internal Server Error");
+    }
+}
