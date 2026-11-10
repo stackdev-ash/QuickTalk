@@ -171,3 +171,30 @@ exports.markAsRead = async (req, res) => {
         return response(res, 500, "Internal Server Error");
     }
 }
+
+exports.deletemessage = async (req, res) => {
+    const { messagesId  } = req.params;
+    const userId = req.user.userId;
+    try {
+        const message = await Message.findById(messagesId);
+        if (!message) {
+            return response(res, 404, "message not found")
+        }
+        if (message.sender.toString() !== userId) {
+            return response(res, 403, "unthorized to delete")
+        }
+        await message.deleteOne();
+
+        if (req.io && req.socketusermap) {
+            const receiverSocketId = req.socketusermap.get(message.receiver.toString());
+            if (receiverSocketId) {
+                req.io.to(receiverSocketId).emit("message_deleted", messagesId);
+            }
+        }
+
+        return response(res, 200, "message deleted")
+    } catch (error) {
+        console.error(error);
+        return response(res, 500, "Internal Server Error");
+    }
+}

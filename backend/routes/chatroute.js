@@ -10,5 +10,6 @@ router.get('/conversation/:conversationId/messages', checkforauthenticationcooki
 router.post('/sendmessage', checkforauthenticationcookie("auth_token"), upload.single("files"), chatcontroller.sendmessage)
 
 router.put('/messages/read', checkforauthenticationcookie("auth_token"), chatcontroller.markAsRead)
+router.delete('/messages/:messagesId', checkforauthenticationcookie("auth_token"), chatcontroller.deletemessage)
 
 module.exports = router;
