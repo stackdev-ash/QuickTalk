@@ -4,6 +4,7 @@ const chatcontroller = require('../controllers/chatcontroller');
 const { checkforauthenticationcookie } = require('../middlewarres/authentication');
 const { upload } = require('../config/cloudinaryconfig');
 
+router.get('/conversations', checkforauthenticationcookie("auth_token"), chatcontroller.getconversation)
 router.get('/conversation/:conversationId/messages', checkforauthenticationcookie("auth_token"), chatcontroller.getmessage)
 
 router.post('/sendmessage', checkforauthenticationcookie("auth_token"), upload.single("files"), chatcontroller.sendmessage)

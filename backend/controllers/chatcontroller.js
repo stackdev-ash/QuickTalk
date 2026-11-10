@@ -94,6 +94,23 @@ exports.sendmessage = async (req, res) => {
     }
 }
 
+exports.getconversation = async (req, res) => {
+    const userId = req.user.userId;
+    try {
+        let conversation = await conversationtable.find({ participants: userId }).populate("participants", "username profileimage isonline lastseen ").populate({
+            path: "lastmessage",
+            populate: {
+                path: "sender receiver",
+                select: "username profileimage"
+            }
+        }).sort({ updatedAt: -1 });
+        return response(res, 200, "conversation successfull", conversation)
+    } catch (error) {
+        console.error(error);
+        return response(res, 500, "Internal Server Error");
+    }
+}
+
 exports.getmessage = async (req, res) => {
     const { conversationId} = req.params;
     const userId = req.user.userId;
