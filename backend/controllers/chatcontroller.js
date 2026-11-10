@@ -136,3 +136,38 @@ exports.getmessage = async (req, res) => {
         return response(res, 500, "Internal Server Error");
     }
 }
+
+exports.markAsRead = async (req, res) => {
+    const { messageIds } = req.body;
+    const userId = req.user.userId;
+    try {
+        let messages = await Message.find({
+            _id: { $in: messageIds },
+            receiver: userId,
+        })
+        await Message.updateMany(
+            { _id: { $in: messageIds }, receiver: userId },
+            { $set: { messagestatus: "read" } }
+        );
+
+        //motify to original sender
+
+        if (req.io && req.socketusermap) {
+            for (const message of messages) {
+                const sendersocketid = req.socketusermap.get(message.sender.toString())
+                if (sendersocketid) {
+                    const updatedmessage = {
+                        _id: message._id,
+                        messagestatus: "read"
+                    }
+                    req.io.to(sendersocketid).emit("message_status_update", updatedmessage)
+                    await message.save();
+                }
+            }
+        }
+        return response(res, 200, "Messageds marked as read", messages);
+    } catch (error) {
+        console.error(error);
+        return response(res, 500, "Internal Server Error");
+    }
+}
