@@ -36,6 +36,17 @@ const initializeSocket = (server) => {
                 console.error("error handling user connection")
             }
         })
+
+        //return online status of requested user
+        socket.on("get_user_status", (reqtouserid, cb) => {
+            const isonline = onlineuser.has(reqtouserid)
+            cb({
+                userId: reqtouserid,
+                isonline,
+                lastseen: isonline ? new Date() : null,
+            })
+        })
+
     });
 
     //atach the online user map to the socket server for external use
