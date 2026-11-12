@@ -1,4 +1,5 @@
 const { Server } = require("socket.io");
+const Message = require('../models/message')
 const USER = require("../models/User");
 
 //map to store online user
@@ -47,6 +48,36 @@ const initializeSocket = (server) => {
             })
         })
 
+        //forward message to receiver
+        socket.on("send_message", async (message) => {
+            try {
+                const receiversocketid = onlineuser.get(message.receiver?._id)
+                if (receiversocketid) {
+                    io.to(receiversocketid).emit("receive_message", message)
+                }
+            } catch (error) {
+                console.error("error sending message", error)
+                socket.emit("message_error", { error: "failed to send message" })
+            }
+        })
+
+        //update message as read and notify sender
+        socket.on("message_read", async ({ messageIds, senderId }) => {
+            try {
+                await Message.updateMany(
+                    { _id: { $in: messageIds } },
+                    { $set: { messagestatus: "read" } }
+                )
+                const sendersocketid = onlineuser.get(senderId)
+                if (sendersocketid) {
+                    messageIds.forEach((messageId) => {
+                        io.to(sendersocketid).emit("message_status_update", { messageId, messagestatus: "read" })
+                    })
+                }
+            } catch (error) {
+                console.error("error updating message read status", error)
+            }
+        })
     });
 
     //atach the online user map to the socket server for external use
