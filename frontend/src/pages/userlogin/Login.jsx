@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import * as yup from "yup";
+import { yupResolver } from "@hookform/resolvers/yup";
 import useloginstore from "../../store/useloginstore";
 import useuserstore from "../../store/useuserstore";
 import usethemestore from "../../store/themestore";
 import countries from "../../utils/countriles";
+import { useForm } from "react-hook-form";
 
 // validation schema
 const loginvalidationschema = yup
@@ -75,6 +77,31 @@ function Login() {
   const { theme, settheme } = usethemestore();
 
   const themes = ["dark", "white"];
+
+  const {
+    register: loginregister,
+    handleSubmit: handleloginsubmit,
+    formState: { errors: loginerrors },
+  } = useForm({
+    resolver: yupResolver(loginvalidationschema),
+  });
+
+  const {
+    setValue: setotpvalue,
+    handleSubmit: handleotpsubmit,
+    formState: { errors: otperrors },
+  } = useForm({
+    resolver: yupResolver(otpvalidationschema),
+  });
+
+  const {
+    register: profileregister,
+    handleSubmit: handleprofilesubmit,
+    formState: { errors: profileerrors },
+    watch,
+  } = useForm({
+    resolver: yupResolver(profilevalidationschema),
+  });
 
   return (
     <div>
