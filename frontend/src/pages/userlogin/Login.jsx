@@ -219,6 +219,45 @@ function Login() {
     }
   };
 
+  // progress bar
+  const [progress, setprogress] = useState(0);
+  useEffect(() => {
+    if (step === 1) setprogress(33);
+    if (step === 2) setprogress(66);
+    if (step === 3) setprogress(100);
+  }, [step]);
+
+  const handleThemeChange = () => {
+    const currentIndex = themes.indexOf(theme);
+    const nextIndex = (currentIndex + 1) % themes.length;
+    settheme(themes[nextIndex]);
+  };
+
+  const handlefilechange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) {
+      setprofilepicturefile(file);
+      setprofileimage(URL.createObjectURL(file));
+    }
+  };
+
+  const handleotpchange = (index, value) => {
+    const newotp = [...otp];
+    newotp[index] = value;
+    setotp(newotp);
+    setotpvalue("otp", newotp.join(""));
+    if (value && index < 5) {
+      document.getElementById(`otp-${index + 1}`).focus();
+    }
+  };
+
+  const handleback = () => {
+    setstep(1);
+    setuserphonedata(null);
+    setotp(["", "", "", "", "", ""]);
+    seterror("");
+  };
+
   return (
     <div>
       <h1>Login</h1>
