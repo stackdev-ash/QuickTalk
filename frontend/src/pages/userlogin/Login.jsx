@@ -119,6 +119,11 @@ function Login() {
     resolver: yupResolver(profilevalidationschema),
   });
 
+  const filtercountries = countries.filter(
+    (country) =>
+      country.name.toLowerCase().includes(searchterm.toLowerCase()) ||
+      country.dialCode.includes(searchterm),
+  );
 
   const onLoginSubmit = async (data) => {
     try {
@@ -322,7 +327,126 @@ function Login() {
           {error && (
             <p className="text-red-500 text-sm mb-4 text-center">{error}</p>
           )}
-          
+
+          {/* Step 1: Login */}
+          {step === 1 && (
+            <form
+              onSubmit={handleloginsubmit(onLoginSubmit)}
+              className="space-y-5"
+            >
+              <h3 className="text-base font-medium text-center">
+                Enter Your Phone Number Or Email To Receive OTP
+              </h3>
+
+              <div className="flex gap-2 relative">
+                <button
+                  type="button"
+                  onClick={() => setshowdropdown(!showdropdown)}
+                  className={`flex items-center justify-between border rounded-lg px-3 py-2 w-28 text-sm ${
+                    theme === "dark"
+                      ? "bg-gray-700 border-gray-600 text-white"
+                      : "bg-white border-gray-300 text-gray-900"
+                  }`}
+                >
+                  {selectedcountry.flag} {selectedcountry.dialCode}
+                  <FaChevronDown />
+                </button>
+
+                {showdropdown && (
+                  <div
+                    className={`absolute top-12 left-0 w-64 max-h-56 overflow-y-auto rounded-lg border shadow-lg z-10 ${
+                      theme === "dark"
+                        ? "bg-gray-700 border-gray-600"
+                        : "bg-white border-gray-300"
+                    }`}
+                  >
+                    <div className="sticky top-0 p-2">
+                      <input
+                        type="text"
+                        placeholder="Search"
+                        value={searchterm}
+                        onChange={(e) => setsearchterm(e.target.value)}
+                        className="w-full px-2 py-1 border rounded-md text-sm"
+                      />
+                    </div>
+                    {filtercountries.map((country) => (
+                      <button
+                        key={country.alpha2}
+                        type="button"
+                        onClick={() => {
+                          setselectedcountry(country);
+                          setshowdropdown(false);
+                          setsearchterm("");
+                        }}
+                        className="w-full text-left px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 text-sm"
+                      >
+                        {country.flag} {country.dialCode} - {country.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <input
+                  {...loginregister("PhoneNumber")}
+                  type="text"
+                  placeholder="Phone Number"
+                  className={`flex-1 px-4 py-2 rounded-lg border focus:ring ${
+                    theme === "dark"
+                      ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:ring-slate-500"
+                      : "bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:ring-slate-300"
+                  }`}
+                />
+              </div>
+
+              {loginerrors.PhoneNumber && (
+                <p className="text-red-500 text-sm">
+                  {loginerrors.PhoneNumber.message}
+                </p>
+              )}
+
+              <div className="flex items-center my-3">
+                <div className="flex-grow border-t border-gray-400"></div>
+                <span className="px-2 text-gray-500 text-sm">OR</span>
+                <div className="flex-grow border-t border-gray-400"></div>
+              </div>
+
+              <input
+                {...loginregister("email")}
+                type="email"
+                placeholder="Email (Optional)"
+                className={`w-full px-4 py-2 rounded-lg border focus:ring ${
+                  theme === "dark"
+                    ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:ring-slate-500"
+                    : "bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:ring-slate-300"
+                }`}
+              />
+              {loginerrors.email && (
+                <p className="text-red-500 text-sm">
+                  {loginerrors.email.message}
+                </p>
+              )}
+
+              {loginerrors.root && (
+                <p className="text-red-500 text-sm">
+                  {loginerrors.root.message}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className={`w-full py-2 px-4 rounded-lg font-semibold transition ${
+                  theme === "dark"
+                    ? "bg-slate-600 text-white hover:bg-slate-500 disabled:bg-slate-700"
+                    : "bg-slate-700 text-white hover:bg-slate-800 disabled:bg-slate-600"
+                }`}
+              >
+                {loading ? <Spinner /> : "Send OTP"}
+              </button>
+            </form>
+          )}
+
+          {/* otp verification and profile setup left */}
         </motion.div>
       </div>
     </div>
