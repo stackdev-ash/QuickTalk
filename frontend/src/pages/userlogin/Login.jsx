@@ -1,4 +1,9 @@
 import React, { useState, useEffect } from "react";
+import {
+  sendotp,
+  updateuserprofile,
+  verifyotp,
+} from "../../services/userservice";
 import { useNavigate } from "react-router-dom";
 import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -7,6 +12,7 @@ import useuserstore from "../../store/useuserstore";
 import usethemestore from "../../store/themestore";
 import countries from "../../utils/countriles";
 import { useForm } from "react-hook-form";
+import { toast } from "react-toastify";
 
 // validation schema
 const loginvalidationschema = yup
@@ -102,6 +108,116 @@ function Login() {
   } = useForm({
     resolver: yupResolver(profilevalidationschema),
   });
+
+
+  const onLoginSubmit = async (data) => {
+    try {
+      setloading(true);
+      seterror(""); // Clear previous errors
+
+      if (data.email) {
+        const response = await sendotp(null, null, data.email);
+        if (response.status === "success") {
+          toast.info("Otp Sent To Your Email Successfully");
+          setuserphonedata({ email: data.email });
+          setstep(2);
+        }
+      } else if (data.PhoneNumber) {
+        const response = await sendotp(
+          data.PhoneNumber,
+          selectedcountry.dialCode,
+          null,
+        );
+        if (response?.status === "success") {
+          toast.info("Otp Sent To Your Phone Number Successfully");
+          setuserphonedata({
+            PhoneNumber: data.PhoneNumber,
+            PhoneSuffix: selectedcountry.dialCode,
+            email: null,
+          });
+          setstep(2);
+        }
+      }
+    } catch (err) {
+      console.log(err);
+      seterror(err?.message || "failed to send otp");
+    } finally {
+      setloading(false);
+    }
+  };
+
+  const onOtpSubmit = async () => {
+    try {
+      setloading(true);
+      seterror("");
+
+      if (!userPhoneData) {
+        throw new Error("phone data or email data is missing");
+      }
+
+      const otpstring = otp.join("");
+      let response;
+
+      if (userPhoneData?.email) {
+        response = await verifyotp(null, null, userPhoneData.email, otpstring);
+      } else {
+        response = await verifyotp(
+          userPhoneData.PhoneNumber,
+          userPhoneData.PhoneSuffix,
+          null,
+          otpstring,
+        );
+      }
+
+      if (response?.status === "success") {
+        toast.success("otp verified successfully");
+        const user = response.data?.user;
+        if (user?.username && user?.profileimage) {
+          setuser(user);
+          toast.success("welcome back to Quick Talk");
+          navigate("/");
+          resetloginstate();
+        } else {
+          setstep(3);
+        }
+      }
+    } catch (err) {
+      console.log(err);
+      seterror(err?.message || "failed to verify otp");
+    } finally {
+      setloading(false);
+    }
+  };
+
+  const onProfileSubmit = async (data) => {
+    try {
+      setloading(true);
+      seterror("");
+
+      const formdata = new FormData();
+      formdata.append("username", data.username);
+      formdata.append("agreed", data.agreed ? "true" : "false");
+
+      if (profilepicturefile) {
+        formdata.append("profileimage", profilepicturefile);
+      } else {
+        formdata.append("profileimage", avatar);
+      }
+
+      const response = await updateuserprofile(formdata);
+      if (response?.status === "success") {
+        setuser(response.data);
+        toast.success("Profile updated successfully");
+        navigate("/");
+        resetloginstate();
+      }
+    } catch (err) {
+      console.log(err);
+      seterror(err?.message || "failed to update user profile");
+    } finally {
+      setloading(false);
+    }
+  };
 
   return (
     <div>
