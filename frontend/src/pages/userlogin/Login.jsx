@@ -10,8 +10,18 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import useloginstore from "../../store/useloginstore";
 import useuserstore from "../../store/useuserstore";
 import usethemestore from "../../store/themestore";
+import Spinner from "../../utils/Spinner";
 import countries from "../../utils/countriles";
 import { useForm } from "react-hook-form";
+import {
+  FaComments,
+  FaPalette,
+  FaQuestionCircle,
+  FaChevronDown,
+  FaArrowLeft,
+  FaPlus,
+} from "react-icons/fa";
+import { motion } from "framer-motion";
 import { toast } from "react-toastify";
 
 // validation schema
@@ -258,9 +268,63 @@ function Login() {
     seterror("");
   };
 
+  const themeBackgrounds = {
+    dark: "bg-gradient-to-br from-gray-500 to-gray-900 text-white",
+    white: "bg-gradient-to-br from-white to-gray-100 text-gray-900",
+  };
+
   return (
-    <div>
-      <h1>Login</h1>
+    <div
+      className={`min-h-screen flex flex-col p-6 ${themeBackgrounds[theme]}`}
+    >
+      {/* Top-right buttons */}
+      <div className="flex justify-end gap-3 mb-4">
+        <button
+          onClick={handleThemeChange}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/70 hover:bg-white/90 text-sm font-medium shadow"
+        >
+          <FaPalette /> Theme
+        </button>
+        <button
+          onClick={() => alert("Need help? Contact support@quicktalk.com")}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/70 hover:bg-white/90 text-sm font-medium shadow"
+        >
+          <FaQuestionCircle /> Help
+        </button>
+      </div>
+
+      <div className="flex flex-1 items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: -40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className={`w-full max-w-md rounded-2xl shadow-lg p-6 md:p-8 ${
+            theme === "dark"
+              ? "bg-gray-800 text-white"
+              : "bg-white text-gray-900"
+          }`}
+        >
+          <div className="flex flex-col items-center mb-6">
+            <div className="bg-gradient-to-br from-slate-500 to-slate-700 w-16 h-16 flex items-center justify-center rounded-full shadow">
+              <FaComments className="text-white text-3xl" />
+            </div>
+            <h2 className="mt-3 text-2xl font-bold">Quick Talk Login</h2>
+          </div>
+
+          <div className="w-full bg-gray-200 h-2 rounded-full mb-6">
+            <motion.div
+              className="bg-slate-600 h-2 rounded-full"
+              animate={{ width: `${progress}%` }}
+              transition={{ duration: 0.5 }}
+            />
+          </div>
+
+          {error && (
+            <p className="text-red-500 text-sm mb-4 text-center">{error}</p>
+          )}
+          
+        </motion.div>
+      </div>
     </div>
   );
 }
