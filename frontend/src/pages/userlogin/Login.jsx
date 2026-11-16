@@ -508,6 +508,115 @@ function Login() {
             </form>
           )}
 
+          {/* Step 3: Profile */}
+          {step === 3 && (
+            <form
+              onSubmit={handleprofilesubmit(onProfileSubmit)}
+              className="space-y-5"
+            >
+              <h3 className="text-lg font-medium text-center">Setup Profile</h3>
+
+              <div className="flex flex-col items-center mb-4">
+                <div className="relative w-24 h-24 mb-2">
+                  <img
+                    src={profileimage || avatar}
+                    alt="profile"
+                    className="w-24 h-24 rounded-full object-cover"
+                  />
+                  <label
+                    htmlFor="profilepicture"
+                    className="absolute bottom-1 right-1 bg-slate-600 text-white p-1 rounded-full cursor-pointer hover:bg-slate-900 transition"
+                  >
+                    <FaPlus className="w-4 h-4" />
+                  </label>
+                  <input
+                    type="file"
+                    id="profilepicture"
+                    accept="image/*"
+                    onChange={handlefilechange}
+                    className="hidden"
+                  />
+                </div>
+
+                <p
+                  className={`font-semibold mb-2 ${
+                    theme === "dark" ? "text-white" : "text-black"
+                  }`}
+                >
+                  Choose Avatar
+                </p>
+
+                <div className="flex justify-center flex-wrap gap-2">
+                  {avatars.map((av, index) => (
+                    <img
+                      key={index}
+                      src={av}
+                      alt={`Avatar ${index + 1}`}
+                      onClick={() => {
+                        setavatar(av);
+                        setprofileimage(null);
+                        setprofilepicturefile(null);
+                      }}
+                      className={`w-12 h-12 rounded-full cursor-pointer border-2 transition ${
+                        avatar === av && !profileimage
+                          ? "border-slate-600 scale-110"
+                          : "border-transparent opacity-70 hover:opacity-100"
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <input
+                {...profileregister("username")}
+                type="text"
+                placeholder="Username"
+                className={`w-full px-4 py-2 rounded-lg border focus:ring ${
+                  theme === "dark"
+                    ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:ring-slate-500"
+                    : "bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:ring-slate-300"
+                }`}
+              />
+              {profileerrors.username && (
+                <p className="text-red-500 text-sm">
+                  {profileerrors.username.message}
+                </p>
+              )}
+
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  {...profileregister("agreed")}
+                  className="w-4 h-4"
+                />
+                <label htmlFor="terms" className="text-sm">
+                  I agree to the{" "}
+                  <a href="#" className="hover:underline text-blue-500">
+                    Terms and Conditions
+                  </a>
+                </label>
+              </div>
+              {profileerrors.agreed && (
+                <p className="text-red-500 text-sm">
+                  {profileerrors.agreed.message}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={!watch("agreed") || loading}
+                className={`w-full py-2 px-4 rounded-lg font-semibold transition ${
+                  !watch("agreed") || loading
+                    ? "bg-gray-400 text-gray-700 cursor-not-allowed"
+                    : theme === "dark"
+                      ? "bg-slate-600 text-white hover:bg-slate-500"
+                      : "bg-slate-700 text-white hover:bg-slate-800"
+                }`}
+              >
+                {loading ? <Spinner /> : "Finish"}
+              </button>
+            </form>
+          )}
         </motion.div>
       </div>
     </div>
