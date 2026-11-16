@@ -446,7 +446,68 @@ function Login() {
             </form>
           )}
 
-          {/* otp verification and profile setup left */}
+          {/* Step 2: OTP */}
+          {step === 2 && (
+            <form onSubmit={handleotpsubmit(onOtpSubmit)} className="space-y-6">
+              <h3 className="text-lg font-semibold text-center mb-4">
+                Please enter OTP sent to your{" "}
+                <span className="font-medium text-slate-900 dark:text-slate-500">
+                  {userPhoneData?.email
+                    ? userPhoneData.email
+                    : `${userPhoneData?.PhoneSuffix} ${userPhoneData?.PhoneNumber}`}
+                </span>
+              </h3>
+
+              <div className="flex justify-between gap-3">
+                {otp.map((digit, index) => (
+                  <input
+                    key={index}
+                    value={digit}
+                    id={`otp-${index}`}
+                    type="text"
+                    maxLength={1}
+                    onChange={(e) => handleotpchange(index, e.target.value)}
+                    className={`w-12 h-12 text-center text-xl font-semibold rounded-lg border focus:outline-none focus:ring-2 transition ${
+                      theme === "dark"
+                        ? "bg-gray-700 border-gray-600 text-white focus:ring-slate-500"
+                        : "bg-white border-gray-300 text-gray-900 focus:ring-slate-400"
+                    }`}
+                  />
+                ))}
+              </div>
+
+              {otperrors.otp && (
+                <p className="text-red-500 text-sm mt-1 text-center">
+                  {otperrors.otp.message}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className={`w-full py-2 rounded-lg transition text-sm ${
+                  theme === "dark"
+                    ? "bg-slate-600 text-white hover:bg-slate-500 disabled:bg-slate-700"
+                    : "bg-slate-700 text-white hover:bg-slate-800 disabled:bg-slate-600"
+                }`}
+              >
+                {loading ? <Spinner /> : "Verify"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleback}
+                className={`flex items-center justify-center w-full py-2 rounded-lg transition text-sm font-medium gap-2 ${
+                  theme === "dark"
+                    ? "bg-gray-600 text-white hover:bg-gray-500"
+                    : "bg-gray-500 text-white hover:bg-gray-600"
+                }`}
+              >
+                <FaArrowLeft /> Wrong Number? Go Back
+              </button>
+            </form>
+          )}
+
         </motion.div>
       </div>
     </div>
