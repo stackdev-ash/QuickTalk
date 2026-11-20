@@ -42,5 +42,35 @@ export const userchatstore = create((set, get) => ({
         )
       }))
     });
+
+    //update message status
+    socket.on('message_status_update', ({ messageId, messagestatus }) => {
+      set((state) => ({
+        messages: state.messages.map((msg) =>
+          msg._id === messageId ? { ...msg, messagestatus } : msg
+        )
+      }))
+    })
+
+    //reaction update
+    socket.on('reaction_update', ({ messageId, reaction }) => { // Fixed: arrow function syntax
+      set((state) => ({
+        messages: state.messages.map((msg) => // Fixed: changed 'message' to 'messages'
+          msg._id === messageId ? { ...msg, reaction } : msg)
+      }))
+    })
+
+    //handle delete msg from local state
+    socket.on('message_deleted', ({ deletedmessageId }) => {
+      set((state) => ({
+        messages: state.messages.filter((msg) =>
+          msg._id !== deletedmessageId)
+      }))
+    })
+
+    //handle any msg sending error
+    socket.on("message_error", (error) => {
+      console.error("message error ", error);
+    })
   }
 }))
