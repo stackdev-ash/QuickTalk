@@ -21,7 +21,7 @@ export const initializeSocket = () => {
   //connection events
   socket.on('connect', () => {
     console.log('socket connected', socket.id)
-    socket.emit('user connected', user._id)
+    socket.emit('user_connected', user._id) // Fixed: changed from 'user connected' to 'user_connected'
   })
 
   socket.on('connect-error', (error) => {
