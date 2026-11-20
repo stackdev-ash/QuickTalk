@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { getsocket } from "../services/chatservice";
+import axiosinstance from '../services/urlservice'
 
 export const userchatstore = create((set, get) => ({
   conversation: [],
@@ -72,5 +73,37 @@ export const userchatstore = create((set, get) => ({
     socket.on("message_error", (error) => {
       console.error("message error ", error);
     })
-  }
+
+    //track online users and offline user
+    socket.on("user_status", ({ userId, isonline, lastseen }) => {
+      set((state) => {
+        const newonlineusers = new Map(state.onlineusers);
+        newonlineusers.set(userId, { isonline, lastseen })
+        return { onlineusers: newonlineusers }
+      })
+    });
+
+    //emit status check for all users in conversation
+    const { conversation } = get();
+    if (conversation?.data?.length > 0) {
+      conversation.data?.forEach((conv) => {
+        const otherusers = conv.participants.find(
+          (p) => p._id !== get().currentUser?._id // Fixed: added optional chaining
+        )
+
+        if (otherusers?._id) { // Fixed: added optional chaining
+          socket.emit('get_user_status', otherusers._id, (status) => {
+            set((state) => {
+              const newonlineusers = new Map(state.onlineusers);
+              newonlineusers.set(status.userId, { // Fixed: use status.userId instead of state.userId
+                isonline: status.isonline,
+                lastseen: status.lastseen
+              });
+              return { onlineusers: newonlineusers }
+            })
+          })
+        }
+      })
+    }
+  },
 }))
