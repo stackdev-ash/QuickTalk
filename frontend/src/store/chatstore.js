@@ -106,4 +106,116 @@ export const userchatstore = create((set, get) => ({
       })
     }
   },
+
+  //send message in real time
+  sendmessage: async (formdata) => {
+    const senderId = formdata.get("senderId");
+    const receiverId = formdata.get("receiverId");
+    const media = formdata.get('media');
+    const content = formdata.get('content');
+    const messagestatus = formdata.get('messagestatus');
+
+    const socket = getsocket();
+    const { conversation } = get();
+    let conversationId = null;
+
+    if (conversation?.data?.length > 0) {
+      const conversations = conversation.data.find((conv) =>
+        conv.participants.some((p) => p._id == senderId) &&
+        conv.participants.some((p) => p._id === receiverId)
+      );
+
+      if (conversations) {
+        conversationId = conversations._id
+        set({ currentconversation: conversationId })
+      }
+    }
+
+    const tempId = `temp-${Date.now()}`;
+    const optimisticMessage = {
+      _id: tempId,
+      sender: { _id: senderId },
+      receiver: { _id: receiverId },
+      conversation: conversationId,
+      imageorvideourl: media && typeof media !== 'string' ? URL.createObjectURL(media) : null,
+      content: content,
+      contentType: media ? (media.type.startsWith('image') ? 'image' : 'video') : 'text',
+      createdAt: new Date().toISOString(),
+      messagestatus,
+    };
+    set(state => ({
+      messages: [...state.messages, optimisticMessage]
+    }));
+
+    try {
+      const data = await axiosinstance.post('/chat/sendmessage', formdata,
+        { headers: { 'Content-Type': 'multipart/form-data' } }
+      );
+
+      const messagedata = data.data;
+
+
+      set(state => ({
+        messages: state.messages.map(msg =>
+          msg._id === tempId ? messagedata : msg
+        )
+      }));
+
+
+      return messagedata;
+    } catch (error) {
+      console.error("error sending message", error);
+
+      set((state) => ({
+        messages: state.messages.map((msg) =>
+          msg._id === tempId ? { ...msg, messagestatus: "failed" } : msg),
+        error: error?.response?.data?.message || error?.message
+      }))
+      throw error;
+    }
+  },
+
+  receivemessage: (message) => {
+    if (!message) {
+      return
+    }
+
+    const { currentconversation, currentUser, messages } = get();
+    const messageexists = messages.some((msg) => msg._id === message._id);
+
+    if (messageexists) {
+      return
+    }
+
+    if (message.conversation === currentconversation) {
+      set((state) => ({
+        messages: [...state.messages, message] // Fixed: proper array spread
+      }));
+
+      if (message.receiver?._id === currentUser?._id) {
+        get().markmessageasread();
+      }
+    }
+
+    //update conversation
+    set((state) => {
+      const updateconversation = state.conversation?.data?.map((conv) => { // Fixed: typo in variable name
+        if (conv._id === message.conversation) {
+          return {
+            ...conv,
+            lastMessage: message,
+            unreadCount: message?.receiver?._id === currentUser?._id ? (conv.unreadCount || 0) + 1 : conv.unreadCount || 0
+          }
+        }
+        return conv;
+      })
+
+      return {
+        conversation: {
+          ...state.conversation,
+          data: updateconversation,
+        }
+      }
+    })
+  },
 }))
