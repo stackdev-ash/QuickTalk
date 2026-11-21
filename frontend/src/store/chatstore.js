@@ -107,6 +107,53 @@ export const userchatstore = create((set, get) => ({
     }
   },
 
+  fetchconversation: async () => {
+    set({ loading: true, error: null })
+    try {
+      const { data } = await axiosinstance.get("/chat/conversations")
+      set({ conversation: data, loading: false });
+      get().initSocketlistener();
+      return data;
+    } catch (error) {
+      set({
+        error: error?.response?.data?.message || error?.message,
+        loading: false
+      })
+      return null
+    }
+  },
+
+  //fetch message for conversation
+  fetchmessages: async (conversationId) => {
+    if (!conversationId) {
+      return;
+    }
+
+    set({ loading: true, error: null })
+    try {
+      const { data } = await axiosinstance.get(`/chat/conversation/${conversationId}/messages`)
+      const messagearr = data.data || data || [];
+
+      set({
+        messages: messagearr,
+        currentconversation: conversationId,
+        loading: false,
+      })
+
+      //mark as read or unread
+      const { markmessageasread } = get();
+      markmessageasread();
+      return messagearr
+
+    } catch (error) {
+      set({
+        error: error?.response?.data?.message || error?.message,
+        loading: false
+      })
+      return [];
+    }
+  },
+
   //send message in real time
   sendmessage: async (formdata) => {
     const senderId = formdata.get("senderId");
