@@ -265,4 +265,60 @@ export const userchatstore = create((set, get) => ({
       }
     })
   },
+
+  //mark as read
+  markmessageasread: async () => {
+    const { messages, currentUser } = get(); // Fixed: changed 'message' to 'messages'
+
+    if (!messages.length || !currentUser) { // Fixed: logic
+      return
+    }
+
+    const unreadids = messages.filter((msg) =>
+      msg.messagestatus !== 'read' && msg.receiver?._id === currentUser?._id
+    ).map((msg) => msg._id).filter(Boolean)
+
+    if (unreadids.length === 0) {
+      return;
+    }
+
+    try {
+      const { data } = await axiosinstance.put("/chat/messages/read", {
+        messageIds: unreadids
+      });
+
+      console.log("message mark as read", data)
+
+      set((state) => ({
+        messages: state.messages.map((msg) => // Fixed: changed 'message' to 'messages'
+          unreadids.includes(msg._id) ? { ...msg, messagestatus: "read" } : msg)
+      }));
+
+      const socket = getsocket();
+      if (socket) {
+        socket.emit("message_read", {
+          messageIds: unreadids,
+          senderId: messages[0]?.sender?._id
+        })
+      }
+    } catch (error) {
+      console.error("failed to mark message as read", error)
+    }
+  },
+
+  //delete msg
+  deletemessage: async (messageId) => {
+    try {
+      await axiosinstance.delete(`/chat/messages/${messageId}`);
+
+      set((state) => ({
+        messages: state.messages?.filter((msg) => msg?._id !== messageId)
+      }))
+      return true;
+    } catch (error) {
+      console.log("error deleting msg", error)
+      set({ error: error.response?.data?.message || error.message })
+      return false;
+    }
+  },
 }))
