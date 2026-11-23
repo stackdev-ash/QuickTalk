@@ -321,4 +321,26 @@ export const userchatstore = create((set, get) => ({
       return false;
     }
   },
+  
+  isuseronline: (userId) => {
+    if (!userId) return null;
+    const { onlineusers } = get();
+    return onlineusers.get(userId)?.isonline || false;
+  },
+
+  getuserlastseen: (userId) => {
+    if (!userId) return null;
+    const { onlineusers } = get();
+    return onlineusers.get(userId)?.lastseen || null;
+  },
+
+  cleanup: () => {
+    set({
+      conversation: [],
+      currentconversation: null,
+      messages: [], // Fixed: changed 'message' to 'messages'
+      onlineusers: new Map(),
+      typingusers: new Map(),
+    })
+  }
 }))
