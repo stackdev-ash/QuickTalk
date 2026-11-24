@@ -107,6 +107,8 @@ export const userchatstore = create((set, get) => ({
     }
   },
 
+  setcurrentuser: (user) => set({ currentUser: user }),
+
   fetchconversation: async () => {
     set({ loading: true, error: null })
     try {
