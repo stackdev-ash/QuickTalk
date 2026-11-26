@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import usethemestore from "../../store/themestore";
 import useuserstore from "../../store/useuserstore";
 import uselayoutstore from "../../store/layoutstore";
+import { FaPlus, FaSearch } from "react-icons/fa";
 
 const ChatList = ({ contacts }) => {
   const setselectedContact = uselayoutstore(
@@ -46,7 +47,41 @@ const ChatList = ({ contacts }) => {
     } sticky top-0 z-10
   `;
 
-  return <div>Chatlist</div>;
+  return (
+    <div className="h-full flex flex-col w-full overflow-hidden pb-16 md:pb-0">
+      {/* Header */}
+      <div className={headerStyle}>
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-3xl font-bold bg-gradient-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent">
+            Quick Talk
+          </h2>
+          <button
+            className={`p-3 rounded-2xl transition-all duration-300 bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-xl hover:shadow-2xl transform hover:scale-105`}
+            title="New Chat"
+          >
+            <FaPlus size={18} />
+          </button>
+        </div>
+
+        {/* Search Bar */}
+        <div className="relative">
+          <FaSearch
+            className={`absolute left-4 top-1/2 transform -translate-y-1/2 ${
+              theme === "dark" ? "text-gray-400" : "text-gray-500"
+            } z-10`}
+            size={18}
+          />
+          <input
+            type="text"
+            placeholder="Search conversations..."
+            value={searchterm}
+            onChange={(e) => setsearchterm(e.target.value)}
+            className={`${inputStyle} pl-12`}
+          />
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default ChatList;
