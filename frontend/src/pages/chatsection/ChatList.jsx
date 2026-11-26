@@ -3,6 +3,8 @@ import usethemestore from "../../store/themestore";
 import useuserstore from "../../store/useuserstore";
 import uselayoutstore from "../../store/layoutstore";
 import { FaPlus, FaSearch } from "react-icons/fa";
+import { motion } from "framer-motion";
+import { format } from "date-fns";
 
 const ChatList = ({ contacts }) => {
   const setselectedContact = uselayoutstore(
@@ -79,6 +81,124 @@ const ChatList = ({ contacts }) => {
             className={`${inputStyle} pl-12`}
           />
         </div>
+      </div>
+
+      {/* Contact List */}
+      <div
+        className={`flex-1 overflow-y-auto p-4 space-y-3 ${
+          theme === "dark"
+            ? "bg-gradient-to-r from-gray-800 to-gray-900"
+            : "bg-gradient-to-r from-white to-gray-100"
+        } backdrop-blur-sm`}
+      >
+        {filtercontact?.length > 0 ? (
+          filtercontact.map((contact, index) => (
+            <div
+              key={contact._id || index}
+              className={contactItemStyle(selectedContact?._id === contact._id)}
+              onClick={() => setselectedContact(contact)}
+            >
+              <div className="flex items-center space-x-4">
+                {/* Profile Image */}
+                <div className="relative">
+                  <div className="w-14 h-14 rounded-2xl overflow-hidden flex-shrink-0 ring-2 ring-current ring-opacity-20">
+                    {contact?.profileimage ? (
+                      <img
+                        src={contact.profileimage}
+                        alt={contact.username}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div
+                        className={`w-full h-full flex items-center justify-center text-xl font-bold ${
+                          selectedContact?._id === contact._id
+                            ? "bg-blue-400/20"
+                            : theme === "dark"
+                              ? "bg-gray-700/50"
+                              : "bg-gray-200/50"
+                        }`}
+                      >
+                        {contact?.username?.charAt(0)?.toUpperCase() || "?"}
+                      </div>
+                    )}
+                  </div>
+                  {/* Online Status */}
+                  <div
+                    className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 ${
+                      selectedContact?._id === contact._id
+                        ? "border-white"
+                        : theme === "dark"
+                          ? "border-gray-800"
+                          : "border-white"
+                    } ${contact?.isonline ? "bg-green-500" : "bg-gray-400"}`}
+                  />
+                </div>
+
+                {/* Contact Info */}
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-bold text-lg truncate mb-1">
+                    {contact?.username}
+                  </h3>
+                  <p
+                    className={`text-sm truncate ${
+                      selectedContact?._id === contact._id
+                        ? "text-blue-100"
+                        : theme === "dark"
+                          ? "text-gray-400"
+                          : "text-gray-600"
+                    }`}
+                  >
+                    {contact?.lastmessage}
+                  </p>
+                </div>
+
+                {/* Time/Unread indicator */}
+                <div className="flex flex-col items-end space-y-2">
+                  <span
+                    className={`text-xs ${
+                      selectedContact?._id === contact._id
+                        ? "text-blue-100"
+                        : theme === "dark"
+                          ? "text-gray-500"
+                          : "text-gray-500"
+                    }`}
+                  >
+                    {contact.lastseen
+                      ? format(new Date(contact.lastseen), "HH:mm")
+                      : ""}
+                  </span>
+                  {contact.unreadcount > 0 && (
+                    <div className="w-6 h-6 bg-red-500 text-white rounded-full text-xs flex items-center justify-center font-bold">
+                      {contact.unreadcount > 9 ? "9+" : contact.unreadcount}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div
+            className={`text-center py-12 ${
+              theme === "dark" ? "text-gray-400" : "text-gray-600"
+            }`}
+          >
+            <div
+              className={`w-20 h-20 rounded-3xl mx-auto mb-4 flex items-center justify-center ${
+                theme === "dark" ? "bg-gray-800/50" : "bg-gray-200/50"
+              } backdrop-blur-sm`}
+            >
+              <FaSearch size={40} className="opacity-50" />
+            </div>
+            <p className="text-xl font-semibold mb-2">
+              {searchterm ? "No conversations found" : "No conversations yet"}
+            </p>
+            <p className="text-sm opacity-75">
+              {searchterm
+                ? "Try a different search term"
+                : "Start chatting with someone new"}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
