@@ -114,6 +114,100 @@ const ChatWindow = () => {
     );
   }
 
+  const handleSendMessage = async () => {
+    if (!selectedContact) {
+      return;
+    }
+    setfilepreview(null);
+    try {
+      const formdata = new FormData();
+      formdata.append("senderId", user?._id);
+      formdata.append("receiverId", selectedContact?._id);
+      if (!user?._id || !selectedContact?._id) {
+        console.error("Missing senderId or receiverId");
+        return;
+      }
+      const status = online ? "delivered" : "sent";
+      formdata.append("messagestatus", status);
+      if (message.trim()) {
+        formdata.append("content", message.trim());
+      }
+      if (selectedfile) {
+        formdata.append("files", selectedfile);
+      }
+      if (!message.trim() && !selectedfile) {
+        return;
+      }
+      await sendmessage(formdata);
+
+      setMessage("");
+      setfilepreview(null);
+      setselectedfile(null);
+    } catch (error) {
+      console.error("failed to send message", error);
+    }
+  };
+
+  const renderdateseperator = (date) => {
+    if (!isvalidate(date)) {
+      return null;
+    }
+    let datestring;
+    if (isToday(date)) {
+      datestring = "Today";
+    } else if (isYesterday(date)) {
+      datestring = "Yesterday";
+    } else {
+      datestring = format(date, "EEEE,MMMM d");
+    }
+    return (
+      <div className="flex justify-center my-4 ">
+        <span
+          className={`px-4 py-2 rounded-full text-sm ${
+            theme === "dark"
+              ? "bg-gradient-to-br from-blue-50 to-indigo-100 text-black"
+              : "bg-gradient-to-br from-gray-800 to-gray-900 text-white"
+          }`}
+        >
+          {datestring}
+        </span>
+      </div>
+    );
+  };
+
+  const handlefilechange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setselectedfile(file);
+      if (file.type.startsWith("image/") || file.type.startsWith("video/")) {
+        setfilepreview(URL.createObjectURL(file));
+      }
+    }
+  };
+
+  const handleKeyPress = (e) => {
+    if (e.key === "Enter") {
+      handleSendMessage();
+    }
+  };
+
+  const groupedmessages = Array.isArray(messages)
+    ? messages.reduce((acc, message) => {
+        if (!message.createdAt) return acc;
+        const date = new Date(message.createdAt);
+        if (isvalidate(date)) {
+          const datestring = format(date, "yyyy-MM-dd");
+          if (!acc[datestring]) {
+            acc[datestring] = [];
+          }
+          acc[datestring].push(message);
+        } else {
+          console.error("message date invalid", message);
+        }
+        return acc;
+      }, {})
+    : {};
+
   return (
     <>
       <div>chatwindow</div>
