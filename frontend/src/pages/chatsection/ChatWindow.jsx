@@ -16,6 +16,7 @@ import {
 import { FaPhoneAlt } from "react-icons/fa";
 import { isToday, isYesterday, format } from "date-fns";
 import EmojiPicker from "emoji-picker-react";
+import Messagebubble from "./Messagebubble";
 import { getsocket } from "../../services/chatservice";
 
 const isvalidate = (date) => {
@@ -329,6 +330,36 @@ const ChatWindow = () => {
               </button>
             </div>
           </div>
+        </div>
+
+        {/* Messages Area */}
+        <div
+          className={`
+        flex-1 overflow-y-auto p-4 space-y-4 ${themeStyles.messageArea} custom-scrollbar
+      `}
+        >
+          {Object.entries(groupedmessages).map(([date, msgs]) => (
+            <React.Fragment key={date}>
+              {renderdateseperator(new Date(date))}
+              {(Array.isArray(msgs) ? msgs : [])
+                .filter(
+                  (msg) =>
+                    String(msg.conversation) ===
+                    String(selectedContact?.conversation?._id),
+                )
+                .map((msg) => (
+                  <Messagebubble
+                    key={msg._id || msg.tempId}
+                    message={msg}
+                    theme={theme}
+                    currentuser={user}
+                    deletemessage={deletemessage}
+                  />
+                ))}
+            </React.Fragment>
+          ))}
+
+          <div ref={messagesEndRef} />
         </div>
 
         {/* Input Area */}
