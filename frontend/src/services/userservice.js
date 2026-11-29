@@ -48,3 +48,12 @@ export const logoutuser = async () => {
     throw error.response ? error.response.data : error.message;
   }
 };
+
+export const getalluser = async () => {
+  try {
+    const response = await axiosinstance.get('/auth/users');
+    return response.data;
+  } catch (error) {
+    throw error.response ? error.response.data : error.message;
+  }
+};
