@@ -1,5 +1,6 @@
 const { uploadFileToCloudinary } = require("../config/cloudinaryconfig");
 const USER = require("../models/User");
+const conversationtable = require('../models/conversation')
 const sendEmailOTP = require("../services/emailservice");
 const { createtokenforuser } = require("../utils/generatetoken");
 const generateOTP = require("../utils/otpgenerater");
@@ -164,10 +165,36 @@ async function logout(req, res) {
   }
 }
 
+async function getalluser(req, res) {
+  const loggedinuser = req.user.userId;
+  try {
+    const users = await USER.find({ _id: { $ne: loggedinuser } }).select(
+      "username profileimage lastseen isonline about PhoneNumber PhoneSuffix"
+    ).lean();
+    const userwithconversation = await Promise.all(users.map(async (user) => {
+      const conversation = await conversationtable.findOne({
+        participants: {
+          $all: [loggedinuser, user?._id]
+        }
+      }).populate({ path: "lastmessage", select: "content createdAt sender and receiver" }).lean();
+      return {
+        ...user,
+        conversation: conversation || null
+      }
+    })
+    )
+    return response(res, 200, "user retrived succesfully", userwithconversation);
+  } catch (error) {
+    console.error(error);
+    return response(res, 500, "Internal Server Error");
+  }
+}
+
 module.exports = {
   sendotp,
   verifyotp,
   updateprofile,
   logout,
   checkauthenticate,
+  getalluser
 }
