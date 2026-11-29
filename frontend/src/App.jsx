@@ -3,6 +3,7 @@ import Login from "./pages/userlogin/Login";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { ProtectedRoute, PublicRoute } from "./protected";
+import HomePage from "./components/HomePage";
 import useuserstore from "./store/useuserstore";
 import { useEffect } from "react";
 import { disconnectsocket, initializeSocket } from "./services/chatservice";
@@ -34,7 +35,7 @@ function App() {
             <Route path="/user-login" element={<Login />} />
           </Route>
           <Route element={<ProtectedRoute />}>
-            <Route path="/" />
+            <Route path="/" element={<HomePage />} />
           </Route>
         </Routes>
       </BrowserRouter>
