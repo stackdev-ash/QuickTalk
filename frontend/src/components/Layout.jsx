@@ -1,8 +1,14 @@
 import React, { useEffect, useState } from "react";
+import uselayoutstore from "../store/layoutstore";
+import { useLocation } from "react-router-dom";
 import usethemestore from "../store/themestore";
 import Slidebar from "./Slidebar";
+import { motion, AnimatePresence } from "framer-motion";
+import ChatWindow from "../pages/chatsection/ChatWindow";
 
-const Layout = ({}) => {
+const Layout = ({ children }) => {
+  const selectedContact = uselayoutstore((state) => state.selectedContact);
+  const location = useLocation();
   const [ismobile, setismobile] = useState(window.innerWidth < 768);
   const { theme, settheme } = usethemestore();
 
@@ -24,6 +30,17 @@ const Layout = ({}) => {
       {/* Sidebar */}
       <div className="flex-shrink-0">
         <Slidebar />
+      </div>
+
+      {/* Main Content */}
+      <div className={`flex-1 overflow-hidden ${!ismobile ? "flex" : "block"}`}>
+        {children}
+
+        {(!ismobile || selectedContact) && (
+          <div className="flex-1">
+            <ChatWindow />
+          </div>
+        )}
       </div>
     </div>
   );
