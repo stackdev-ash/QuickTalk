@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import useuserstore from "./store/useuserstore";
 import { checkuserauth } from "./services/userservice";
+import Loader from "./utils/Loader";
 
 export const ProtectedRoute = () => {
   const location = useLocation();
+  const [ischecking, setischecking] = useState(true);
   const { isauthenticated, setuser, clearuser } = useuserstore();
 
   useEffect(() => {
@@ -25,6 +27,9 @@ export const ProtectedRoute = () => {
     };
     verifyauth();
   }, [setuser, clearuser]);
+  if (ischecking) {
+    return <Loader />;
+  }
 
   if (!isauthenticated) {
     return <Navigate to="/user-login" state={{ from: location }} replace />;
