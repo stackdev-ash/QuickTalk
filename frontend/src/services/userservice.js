@@ -42,7 +42,7 @@ export const checkuserauth = async () => {
 
 export const logoutuser = async () => {
   try {
-    const response = await axiosinstance.delete('/auth/logout');
+    const response = await axiosinstance.get('/auth/logout');
     return response.data;
   } catch (error) {
     throw error.response ? error.response.data : error.message;
