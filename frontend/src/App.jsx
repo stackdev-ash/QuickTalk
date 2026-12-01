@@ -6,6 +6,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { ProtectedRoute, PublicRoute } from "./protected";
 import HomePage from "./components/HomePage";
 import UserDetails from "./components/UserDetails";
+import Setting from "./pages/settignsection/Setting";
 import useuserstore from "./store/useuserstore";
 import { useEffect } from "react";
 import { disconnectsocket, initializeSocket } from "./services/chatservice";
@@ -39,6 +40,7 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/user-profile" element={<UserDetails />} />
+            <Route path="/setting" element={<Setting />} />
           </Route>
         </Routes>
       </BrowserRouter>
