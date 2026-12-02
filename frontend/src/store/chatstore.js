@@ -9,6 +9,7 @@ export const userchatstore = create((set, get) => ({
   loading: false,
   error: null,
   onlineusers: new Map(),
+  typingusers: new Map(),
 
   //socket eventlistener setup
   initSocketlistener: () => {
@@ -73,6 +74,25 @@ export const userchatstore = create((set, get) => ({
     socket.on("message_error", (error) => {
       console.error("message error ", error);
     })
+
+    //listener for typing users
+    socket.on("user_typing", ({ userId, conversationId, isTyping }) => {
+      set((state) => {
+        const newusertyping = new Map(state.typingusers);
+        if (!newusertyping.has(conversationId)) {
+          newusertyping.set(conversationId, new Set())
+        }
+
+        const typingset = newusertyping.get(conversationId);
+        if (isTyping) {
+          typingset.add(userId)
+        } else {
+          typingset.delete(userId)
+        }
+
+        return { typingusers: newusertyping }
+      })
+    });
 
     //track online users and offline user
     socket.on("user_status", ({ userId, isonline, lastseen }) => {
@@ -322,6 +342,52 @@ export const userchatstore = create((set, get) => ({
       set({ error: error.response?.data?.message || error.message })
       return false;
     }
+  },
+  
+  addReactions: async (messageId, emoji) => {
+    const socket = getsocket(); // Fixed: removed duplicate declaration
+    const { currentUser } = get();
+
+    if (socket && currentUser) {
+      socket.emit("add_reaction", {
+        messageId,   // this must be ObjectId string
+        emoji,
+        userId: currentUser._id
+      })
+    }
+  },
+
+  starttyping: (receiverId) => {
+    const { currentconversation } = get();
+    const socket = getsocket();
+
+    if (socket && currentconversation && receiverId) {
+      socket.emit("typing_start", {
+        conversationId: currentconversation,
+        receiverId
+      })
+    }
+  },
+
+  stoptyping: (receiverId) => {
+    const { currentconversation } = get();
+    const socket = getsocket();
+
+    if (socket && currentconversation && receiverId) {
+      socket.emit("typing_stop", {
+        conversationId: currentconversation,
+        receiverId
+      })
+    }
+  },
+
+  isusertyping: (userId) => {
+    const { typingusers, currentconversation } = get();
+    if (!currentconversation || !userId) {
+      return false;
+    }
+    const users = typingusers.get(currentconversation);
+    return users ? users.has(userId) : false;
   },
   
   isuseronline: (userId) => {
