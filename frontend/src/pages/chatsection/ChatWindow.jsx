@@ -36,10 +36,14 @@ const ChatWindow = () => {
     fetchmessages,
     fetchconversation,
     conversation,
+    starttyping,
+    isusertyping,
+    stoptyping,
     getuserlastseen,
     isuseronline,
     cleanup,
     deletemessage,
+    addReactions,
   } = userchatstore();
   const [message, setMessage] = useState("");
   const [filepreview, setfilepreview] = useState(null);
@@ -58,7 +62,7 @@ const ChatWindow = () => {
 
   const online = isuseronline(selectedContact?._id);
   const lastseen = getuserlastseen(selectedContact?._id);
-
+  const isTyping = isusertyping(selectedContact?._id);
   useEffect(() => {
     if (selectedContact?._id && conversation?.data?.length > 0) {
       const conv = conversation.data.find((c) =>
@@ -80,6 +84,25 @@ const ChatWindow = () => {
   useEffect(() => {
     scrolltobottom();
   }, [messages]);
+
+  useEffect(() => {
+    if (message && selectedContact) {
+      starttyping(selectedContact?._id);
+
+      if (typingtimeoutref.current) {
+        clearTimeout(typingtimeoutref.current);
+      }
+
+      typingtimeoutref.current = setTimeout(() => {
+        stoptyping(selectedContact?._id);
+      }, 2000);
+    }
+    return () => {
+      if (typingtimeoutref.current) {
+        clearTimeout(typingtimeoutref.current);
+      }
+    };
+  }, [message, selectedContact, starttyping, stoptyping]);
 
   if (!selectedContact) {
     return (
@@ -155,6 +178,9 @@ const ChatWindow = () => {
       setMessage("");
       setfilepreview(null);
       setselectedfile(null);
+      if (textareaRef.current) {
+        textareaRef.current.style.height = "auto";
+      }
     } catch (error) {
       console.error("failed to send message", error);
     }
@@ -219,6 +245,25 @@ const ChatWindow = () => {
         return acc;
       }, {})
     : {};
+
+  const handlereaction = (emoji, messageId) => {
+    addReactions(messageId, emoji);
+  };
+
+  const handleVideoCall = () => {
+    if (selectedContact && online) {
+      const { initiateCall } = useVideoCallStore.getState();
+      const avatar = selectedContact?.profileimage;
+      initiateCall(
+        selectedContact?._id,
+        selectedContact?.username,
+        avatar,
+        "video",
+      );
+    } else {
+      alert("User is offline. Cannot Initiate the Call");
+    }
+  };
 
   const themeStyles = {
     container:
@@ -296,6 +341,22 @@ const ChatWindow = () => {
                   >
                     {selectedContact?.username || "Unknown User"}
                   </h3>
+                  {isTyping ? (
+                    <div>Typing...</div>
+                  ) : (
+                    <p
+                      className={`
+                  text-sm
+                  ${theme === "dark" ? "text-green-400" : "text-green-600"}
+                `}
+                    >
+                      {online
+                        ? "Online"
+                        : lastseen
+                          ? `LastSeen ${format(new Date(lastseen), "HH:mm")}`
+                          : "Offline"}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -353,6 +414,7 @@ const ChatWindow = () => {
                     message={msg}
                     theme={theme}
                     currentuser={user}
+                    onreact={handlereaction}
                     deletemessage={deletemessage}
                   />
                 ))}
@@ -461,7 +523,7 @@ const ChatWindow = () => {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={handleSendMessage}
-              disabled={!message.trim()}
+              disabled={!message.trim() && !selectedfile}
               className={`
         p-2 rounded-full transition-colors duration-200
         ${
