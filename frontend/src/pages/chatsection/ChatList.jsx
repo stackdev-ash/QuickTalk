@@ -4,7 +4,7 @@ import useuserstore from "../../store/useuserstore";
 import uselayoutstore from "../../store/layoutstore";
 import { FaPlus, FaSearch } from "react-icons/fa";
 import { motion } from "framer-motion";
-import { format } from "date-fns";
+import { format, isToday } from "date-fns";
 
 const ChatList = ({ contacts }) => {
   const setselectedContact = uselayoutstore(
@@ -148,7 +148,8 @@ const ChatList = ({ contacts }) => {
                           : "text-gray-600"
                     }`}
                   >
-                    {contact?.lastmessage}
+                    {contact?.conversation?.lastmessage?.content ||
+                      "No messages yet"}
                   </p>
                 </div>
 
@@ -163,15 +164,21 @@ const ChatList = ({ contacts }) => {
                           : "text-gray-500"
                     }`}
                   >
-                    {contact.lastseen
-                      ? format(new Date(contact.lastseen), "HH:mm")
+                    {contact?.lastseen
+                      ? isToday(new Date(contact.lastseen))
+                        ? format(new Date(contact.lastseen), "HH:mm")
+                        : format(new Date(contact.lastseen), "dd MMM HH:mm")
                       : ""}
                   </span>
-                  {contact.unreadcount > 0 && (
-                    <div className="w-6 h-6 bg-red-500 text-white rounded-full text-xs flex items-center justify-center font-bold">
-                      {contact.unreadcount > 9 ? "9+" : contact.unreadcount}
-                    </div>
-                  )}
+                  {contact?.conversation?.unreadcount > 0 &&
+                    contact?.conversation?.lastmessage?.sender !==
+                      user?._id && (
+                      <div className="w-6 h-6 bg-red-500 text-white rounded-full text-xs flex items-center justify-center font-bold">
+                        {contact.conversation.unreadcount > 9
+                          ? "9+"
+                          : contact.conversation.unreadcount}
+                      </div>
+                    )}
                 </div>
               </div>
             </div>
